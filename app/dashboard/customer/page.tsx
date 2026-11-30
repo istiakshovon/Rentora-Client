@@ -3,7 +3,7 @@ import React from 'react';
 const CustomerDashboardPage = () => {
     return (
         <div>
-            customer dashboard
+            <h2>customer dashboard</h2>
         </div>
     );
 };

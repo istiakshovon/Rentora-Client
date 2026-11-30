@@ -3,7 +3,7 @@ import React from 'react';
 const AdminDashboardPage = () => {
     return (
         <div>
-            admin dashboard
+            <h2>admin dashboard</h2>
         </div>
     );
 };

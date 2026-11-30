@@ -3,7 +3,7 @@ import React from 'react';
 const OwnerDashboardPage = () => {
     return (
         <div>
-            owner dashboard
+            <h2>owner dashboard</h2>
         </div>
     );
 };

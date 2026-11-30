@@ -105,6 +105,12 @@ console.log('useSession In navbar', session)
               <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-bold text-brand">
                 {user.role}
               </span>
+              <Link
+                href={`/dashboard/${user.role.toLowerCase()}`}
+                className="rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark"
+              >
+                Dashboard
+              </Link>
               <button
                 onClick={signOut}
                 className="rounded-full border border-brand px-5 py-2.5 text-sm font-bold text-brand hover:bg-brand-soft"
@@ -134,7 +140,7 @@ console.log('useSession In navbar', session)
 
       {menuOpen && (
         <div className="flex flex-col gap-4 border-t border-line bg-cream px-6 py-5 font-semibold lg:hidden">
-          {NAV_LINKS.slice(0, 4).map((link) => (
+          {NAV_LINKS.map((link) => (
             <button
               key={link.id}
               className="text-left"
@@ -155,15 +161,24 @@ console.log('useSession In navbar', session)
           </button>
 
           {user ? (
-            <button
-              onClick={() => {
-                setMenuOpen(false)
-                signOut()
-              }}
-              className="rounded-full border border-brand px-5 py-3 text-brand"
-            >
-              Sign out ({user.name} · {user.role})
-            </button>
+            <>
+              <Link
+                href={`/dashboard/${user.role.toLowerCase()}`}
+                onClick={() => setMenuOpen(false)}
+                className="rounded-full bg-brand px-5 py-3 text-center text-white transition hover:bg-brand-dark"
+              >
+                Dashboard
+              </Link>
+              <button
+                onClick={() => {
+                  setMenuOpen(false)
+                  signOut()
+                }}
+                className="rounded-full border border-brand px-5 py-3 text-brand"
+              >
+                Sign out ({user.name} · {user.role})
+              </button>
+            </>
           ) : (
             <>
               <Link
