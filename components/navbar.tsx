@@ -1,0 +1,189 @@
+"use client"
+
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
+import { ChevronDown, Menu, Search, ShoppingCart, X } from "lucide-react"
+
+import { RentoraLogo } from "@/components/rentora-logo"
+import { useRentora } from "@/components/rentora-provider"
+import { NAV_LINKS } from "@/lib/data"
+import { scrollToSection } from "@/lib/format"
+import { useSession } from "@/lib/auth-client"
+
+type NavbarProps = {
+  search: string
+  onSearch: (value: string) => void
+}
+
+export function Navbar({ search, onSearch }: NavbarProps) {
+  const router = useRouter()
+  const { user, cartCount, openCart, signOut } = useRentora()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+const {data:session} = useSession();
+
+console.log('useSession In navbar', session)
+
+
+  useEffect(() => {
+    function handleScroll() {
+      setScrolled(window.scrollY > 8)
+    }
+
+    handleScroll()
+    window.addEventListener("scroll", handleScroll, { passive: true })
+
+    return () => window.removeEventListener("scroll", handleScroll)
+  }, [])
+
+  function jumpTo(id: string) {
+    setMenuOpen(false)
+    scrollToSection(id)
+  }
+
+  function goToSignIn() {
+    setMenuOpen(false)
+    router.push("/sign-in")
+  }
+
+  return (
+    <header
+      className={`sticky top-0 z-40 border-b border-line bg-cream/90 backdrop-blur-xl transition-shadow ${
+        scrolled ? "shadow-[0_6px_24px_rgba(24,35,27,0.07)]" : ""
+      }`}
+    >
+      <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-5 md:px-10">
+        <button onClick={() => jumpTo("home")} aria-label="Rentora BD home">
+          <RentoraLogo />
+        </button>
+
+        <nav className="hidden items-center gap-8 text-sm font-semibold text-[#4d594f] lg:flex">
+          {NAV_LINKS.map((link) => (
+            <button
+              key={link.id}
+              onClick={() => jumpTo(link.id)}
+              className="flex items-center gap-1 transition hover:text-brand"
+            >
+              {link.label}
+              {link.label === "Categories" && <ChevronDown size={14} />}
+            </button>
+          ))}
+        </nav>
+
+        <div className="hidden items-center gap-3 md:flex">
+          <label className="flex w-[245px] items-center gap-2 rounded-full border border-line bg-white px-4 py-2.5 text-[#899188] focus-within:border-brand">
+            <Search size={17} />
+            <input
+              value={search}
+              onChange={(event) => onSearch(event.target.value)}
+              placeholder="Search for items..."
+              aria-label="Search for items"
+              className="w-full bg-transparent text-sm text-[#26372a] outline-none"
+            />
+          </label>
+
+          <button
+            onClick={openCart}
+            aria-label="Open cart"
+            className="relative rounded-full border border-line bg-white p-3 hover:bg-[#edf4e9]"
+          >
+            <ShoppingCart size={19} />
+            <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-brand text-center text-[10px] leading-4 font-bold text-white">
+              {cartCount}
+            </span>
+          </button>
+
+          {user ? (
+            <div className="flex items-center gap-2">
+              <span
+                className="grid h-10 w-10 place-items-center rounded-full bg-brand-tint text-sm font-extrabold text-brand"
+                title={`${user.name} (${user.role})`}
+              >
+                {user.name[0].toUpperCase()}
+              </span>
+              <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-bold text-brand">
+                {user.role}
+              </span>
+              <button
+                onClick={signOut}
+                className="rounded-full border border-brand px-5 py-2.5 text-sm font-bold text-brand hover:bg-brand-soft"
+              >
+                Sign out
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={goToSignIn}
+              className="rounded-full bg-brand px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-dark"
+            >
+              Sign In
+            </button>
+          )}
+        </div>
+
+        <button
+          className="rounded-xl border border-line p-2 lg:hidden"
+          onClick={() => setMenuOpen(!menuOpen)}
+          aria-label="Toggle menu"
+          aria-expanded={menuOpen}
+        >
+          {menuOpen ? <X size={24} /> : <Menu size={24} />}
+        </button>
+      </div>
+
+      {menuOpen && (
+        <div className="flex flex-col gap-4 border-t border-line bg-cream px-6 py-5 font-semibold lg:hidden">
+          {NAV_LINKS.slice(0, 4).map((link) => (
+            <button
+              key={link.id}
+              className="text-left"
+              onClick={() => jumpTo(link.id)}
+            >
+              {link.label}
+            </button>
+          ))}
+
+          <button
+            onClick={() => {
+              setMenuOpen(false)
+              openCart()
+            }}
+            className="rounded-full border border-line bg-white px-5 py-3"
+          >
+            Cart ({cartCount})
+          </button>
+
+          {user ? (
+            <button
+              onClick={() => {
+                setMenuOpen(false)
+                signOut()
+              }}
+              className="rounded-full border border-brand px-5 py-3 text-brand"
+            >
+              Sign out ({user.name} · {user.role})
+            </button>
+          ) : (
+            <>
+              <Link
+                href="/sign-in"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-full bg-brand px-5 py-3 text-center text-white transition hover:bg-brand-dark"
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/sign-up"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-full border border-brand px-5 py-3 text-center text-brand"
+              >
+                Create Account
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+    </header>
+  )
+}

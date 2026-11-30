@@ -1,15 +1,29 @@
-import { Geist, Geist_Mono } from "next/font/google"
+import type { Metadata, Viewport } from "next"
+import { Plus_Jakarta_Sans } from "next/font/google"
 
 import "./globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
-import { cn } from "@/lib/utils";
+import { RentoraProvider } from "@/components/rentora-provider"
+import { Toast } from "@/components/toast"
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'})
-
-const fontMono = Geist_Mono({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-mono",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-plus-jakarta",
+  display: "swap",
 })
+
+export const metadata: Metadata = {
+  title: "Rentora BD — Rent Anything in Bangladesh",
+  description:
+    "Rentora BD: rent cameras, laptops, tools, camping gear and more across Bangladesh.",
+}
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#176331",
+}
 
 export default function RootLayout({
   children,
@@ -17,13 +31,12 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans", geist.variable)}
-    >
-      <body>
-        <ThemeProvider>{children}</ThemeProvider>
+    <html lang="en" className={jakarta.variable} data-scroll-behavior="smooth">
+      <body className="antialiased">
+        <RentoraProvider>
+          {children}
+          <Toast />
+        </RentoraProvider>
       </body>
     </html>
   )
