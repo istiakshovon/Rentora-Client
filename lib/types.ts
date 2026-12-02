@@ -42,3 +42,29 @@ export type CartLine = {
   product: Product
   days: number
 }
+
+export type RoleKey = "customer" | "owner" | "admin"
+
+export type EquipmentStatus = "Approved" | "Pending" | "Rejected"
+
+export type RentalType = "Daily" | "Weekly" | "Monthly"
+
+export type EquipmentCondition = "New" | "Like new" | "Good" | "Fair"
+
+export type Equipment = {
+  _id: string
+  name: string
+  image?: string | null
+  category: string
+  price: number
+  quantity: number
+  status: EquipmentStatus
+  brand?: string
+  model?: string
+  location?: string
+  rentalType?: RentalType
+  condition?: EquipmentCondition
+  description?: string
+  rentalTerms?: string
+  owner?: string
+}

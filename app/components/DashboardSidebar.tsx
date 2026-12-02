@@ -27,7 +27,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import { useSession } from "@/lib/auth-client"
-import type { RoleKey } from "@/lib/dashboard-data"
+import type { RoleKey } from "@/lib/types"
 
 type MenuItem = {
   id: string
