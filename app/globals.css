@@ -11,7 +11,8 @@
   --color-ink-muted: #7a8578;
   --color-cream: #faf9f3;
   --color-line: #e9eadf;
-  --font-sans: var(--font-plus-jakarta), system-ui, -apple-system, "Segoe UI", Roboto,
+  --font-sans:
+    var(--font-plus-jakarta), system-ui, -apple-system, "Segoe UI", Roboto,
     sans-serif;
 
   /* Keep the existing shadcn Button component compatible with this palette. */
@@ -96,6 +97,29 @@
   }
 }
 
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes beat {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 .float {
   animation: float 4s ease-in-out infinite;
 }
@@ -116,12 +140,22 @@
   animation: fade-in 0.2s ease-out;
 }
 
+.pop {
+  animation: pop 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.beat {
+  animation: beat 0.35s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .float,
   .float-slow,
   .rise,
   .slide-in,
-  .fade-in {
+  .fade-in,
+  .pop,
+  .beat {
     animation: none;
   }
 

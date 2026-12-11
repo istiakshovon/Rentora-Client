@@ -107,8 +107,8 @@ export const PRODUCT_BY_ID: Record<string, Product> = Object.fromEntries(
 export const FILTER_CATEGORIES = CATEGORIES.filter((category) => category.short)
 
 export const NAV_LINKS = [
-  { label: "Home", id: "home" },
-  { label: "Browse", id: "browse" },
+  { label: "Home", id: "/" },
+  { label: "Browse", id: "browse-products" },
   { label: "Categories", id: "categories" },
   { label: "About", id: "why-us" },
   { label: "Contact", id: "footer" },

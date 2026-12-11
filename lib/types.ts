@@ -68,3 +68,38 @@ export type Equipment = {
   rentalTerms?: string
   owner?: string
 }
+
+/**
+ * The product API is built from a multipart form, so `price` and `quantity`
+ * can arrive as strings even though the app treats them as numbers.
+ */
+export type EquipmentApiRecord = Omit<Equipment, "price" | "quantity"> & {
+  price: number | string
+  quantity: number | string
+}
+
+/** The signed-in user passed from the server details page to the client UI. */
+export type DetailsUser = {
+  name: string
+  email: string
+  role: Role
+}
+
+/** The draft saved in sessionStorage before the payment step. */
+export type BookingDraft = {
+  equipmentId: string
+  equipmentName: string
+  rentalType: RentalType
+  startDate: string
+  endDate: string
+  quantity: number
+  contactNumber: string
+  deliveryAddress: string
+  notes: string
+  days: number
+  units: number
+  rate: number
+  subtotal: number
+  fee: number
+  total: number
+}

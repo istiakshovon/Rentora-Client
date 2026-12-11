@@ -15,7 +15,18 @@ export default function SignInPage() {
     showToast(result.message)
 
     if (result.ok) {
-      router.push("/")
+      // Return to the page that asked for sign-in, when it is a local path.
+      const callbackUrl = new URLSearchParams(window.location.search).get(
+        "callbackUrl"
+      )
+      const destination =
+        callbackUrl &&
+        callbackUrl.startsWith("/") &&
+        !callbackUrl.startsWith("//")
+          ? callbackUrl
+          : "/"
+
+      router.push(destination)
       router.refresh()
     }
   }
