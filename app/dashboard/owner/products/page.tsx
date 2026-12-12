@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
 import { Eye, Pencil } from "lucide-react"
 
@@ -13,8 +14,11 @@ import { PageHeader } from "@/components/dashboard/page-header"
 import { Input } from "@/components/ui/input"
 import { getProduct } from "@/lib/api/product"
 import type { Equipment } from "@/lib/types"
+import { getSession } from "@/lib/core/server"
 
 export default function ManageProductsPage() {
+  const router = useRouter()
+
   const [search, setSearch] = useState("")
   const [products, setProducts] = useState<Equipment[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -22,7 +26,10 @@ export default function ManageProductsPage() {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const data = await getProduct()
+        const session = await getSession()
+        if (!session?.user?.id) return
+
+        const data = await getProduct(`ownerid=${session.user.id}`)
         setProducts(data || [])
       } catch (error) {
         console.error("Failed to fetch products:", error)
@@ -35,7 +42,9 @@ export default function ManageProductsPage() {
   }, [])
 
   function handleProductDeleted(deletedId: string) {
-    setProducts((current) => current.filter((product) => product._id !== deletedId))
+    setProducts((current) =>
+      current.filter((product) => product._id !== deletedId)
+    )
   }
 
   const rows = useMemo(() => {
@@ -45,7 +54,7 @@ export default function ManageProductsPage() {
       (item) =>
         !query ||
         item.name.toLowerCase().includes(query) ||
-        item.category.toLowerCase().includes(query),
+        item.category.toLowerCase().includes(query)
     )
   }, [products, search])
 
@@ -57,14 +66,18 @@ export default function ManageProductsPage() {
     return (
       <>
         <IconButton
-          onClick={() => showToast(`Viewing ${item.name}.`)}
-          aria-label={`View ${item.name}`}
+          onClick={() =>
+            router.push(`/dashboard/owner/products/${item._id}/bookings`)
+          }
+          aria-label={`View ${item.name} rentals`}
         >
           <Eye size={16} />
         </IconButton>
 
         <IconButton
-          onClick={() => showToast(`Editing ${item.name} is not connected yet.`)}
+          onClick={() =>
+            showToast(`Editing ${item.name} is not connected yet.`)
+          }
           aria-label={`Edit ${item.name}`}
         >
           <Pencil size={16} />

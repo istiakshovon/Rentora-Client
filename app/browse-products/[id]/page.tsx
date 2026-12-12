@@ -86,6 +86,7 @@ export default async function EquipmentDetailsPage({
   }
 
   const user: DetailsUser = {
+    id: session.user.id,
     name: session.user.name,
     email: session.user.email,
     role: toRole((session.user as { role?: unknown }).role),

@@ -78,8 +78,32 @@ export type EquipmentApiRecord = Omit<Equipment, "price" | "quantity"> & {
   quantity: number | string
 }
 
+/** A rental/booking returned by the rentals API. */
+export type Rental = {
+  _id: string
+  userId: string
+  userName: string
+  userEmail: string
+  productId: string
+  productName: string
+  ownerid?: string | null
+  rentalType: RentalType
+  startDate: string
+  endDate: string
+  days: number
+  quantity: number
+  total: number
+  contactNumber: string
+  deliveryAddress: string
+  notes?: string
+  status: "pending" | "confirmed"
+  paymentStatus: "paid" | "unpaid"
+  createdAt: string
+}
+
 /** The signed-in user passed from the server details page to the client UI. */
 export type DetailsUser = {
+  id: string
   name: string
   email: string
   role: Role
@@ -87,6 +111,7 @@ export type DetailsUser = {
 
 /** The draft saved in sessionStorage before the payment step. */
 export type BookingDraft = {
+  rentalId?: string
   equipmentId: string
   equipmentName: string
   rentalType: RentalType

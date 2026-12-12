@@ -39,8 +39,13 @@ export default function AddProductPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
+    if (!session?.user.id) return
+
     const formData = new FormData(event.currentTarget)
-    const equipment = Object.fromEntries(formData.entries())
+    const equipment = {
+      ...Object.fromEntries(formData.entries()),
+      ownerid: session.user.id,
+    }
 
     const result = await createproducts(equipment)
 

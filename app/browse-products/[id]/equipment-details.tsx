@@ -36,6 +36,7 @@ import {
   RENTAL_UNIT_LABEL,
   todayISO,
 } from "@/lib/booking"
+import { createRentalApplication } from "@/lib/actions/rentals"
 import { saveBookingDraft } from "@/lib/booking-draft"
 import {
   readFavorites,
@@ -786,11 +787,17 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 type BookingModalProps = {
   equipment: Equipment
+  user: DetailsUser
   ownerName?: string
   onClose: () => void
 }
 
-function BookingModal({ equipment, ownerName, onClose }: BookingModalProps) {
+function BookingModal({
+  equipment,
+  user,
+  ownerName,
+  onClose,
+}: BookingModalProps) {
   const router = useRouter()
   const rentalType = equipment.rentalType ?? "Daily"
   const unit = RENTAL_UNIT_LABEL[rentalType]
@@ -806,6 +813,7 @@ function BookingModal({ equipment, ownerName, onClose }: BookingModalProps) {
     notes: "",
   })
   const [errors, setErrors] = useState<BookingErrors>({})
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const firstFieldRef = useRef<HTMLInputElement>(null)
   const submittingRef = useRef(false)
@@ -911,28 +919,51 @@ function BookingModal({ equipment, ownerName, onClose }: BookingModalProps) {
     }
 
     setIsSubmitting(true)
-    await new Promise((resolve) => window.setTimeout(resolve, 600))
+    setSubmitError(null)
 
-    const draft: BookingDraft = {
-      equipmentId: equipment._id,
-      equipmentName: equipment.name,
-      rentalType,
-      startDate: form.startDate,
-      endDate: form.endDate,
-      quantity: Number(form.quantity),
-      contactNumber: form.contactNumber.trim(),
-      deliveryAddress: form.deliveryAddress.trim(),
-      notes: form.notes.trim(),
-      days: quote.days,
-      units: quote.units,
-      rate: quote.rate,
-      subtotal: quote.subtotal,
-      fee: quote.fee,
-      total: quote.total,
+    try {
+      const { rentalId } = await createRentalApplication({
+        userId: user.id,
+        userName: user.name,
+        userEmail: user.email,
+        productId: equipment._id,
+        startDate: form.startDate,
+        endDate: form.endDate,
+        quantity: Number(form.quantity),
+        contactNumber: form.contactNumber.trim(),
+        deliveryAddress: form.deliveryAddress.trim(),
+        notes: form.notes.trim(),
+      })
+
+      const draft: BookingDraft = {
+        rentalId,
+        equipmentId: equipment._id,
+        equipmentName: equipment.name,
+        rentalType,
+        startDate: form.startDate,
+        endDate: form.endDate,
+        quantity: Number(form.quantity),
+        contactNumber: form.contactNumber.trim(),
+        deliveryAddress: form.deliveryAddress.trim(),
+        notes: form.notes.trim(),
+        days: quote.days,
+        units: quote.units,
+        rate: quote.rate,
+        subtotal: quote.subtotal,
+        fee: quote.fee,
+        total: quote.total,
+      }
+
+      saveBookingDraft(draft)
+      router.push("/payment")
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error
+          ? error.message
+          : "Could not submit your rental application. Please try again."
+      )
+      setIsSubmitting(false)
     }
-
-    saveBookingDraft(draft)
-    router.push("/payment")
   }
 
   function fieldClass(hasError: boolean) {
@@ -1247,6 +1278,16 @@ function BookingModal({ equipment, ownerName, onClose }: BookingModalProps) {
               is not part of this total.
             </p>
 
+            {submitError ? (
+              <p
+                role="alert"
+                className="mt-3 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700"
+              >
+                <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                {submitError}
+              </p>
+            ) : null}
+
             <button
               type="submit"
               disabled={isSubmitting}
@@ -1403,6 +1444,7 @@ export function EquipmentDetails({
       {modalOpen ? (
         <BookingModal
           equipment={equipment}
+          user={user}
           ownerName={owner?.name}
           onClose={closeModal}
         />
