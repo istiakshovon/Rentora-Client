@@ -63,7 +63,22 @@ export const authFetch = async (api: string) => {
   return res
 }
 
-
+export const protectedMutation = async (
+  api: string,
+  method: string,
+  body?: unknown
+) => {
+  const token = await getToken()
+  const res = await fetch(api, {
+    method: method,
+    headers: {
+      authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  })
+  return res
+}
 
 export const requireRole = async (role: string) => {
   const session = await getSession()
