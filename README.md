@@ -4,7 +4,8 @@
 Rentora BD is an equipment rental marketplace for Bangladesh. Customers can rent equipment and pay online, owners can list and manage equipment, and admins can manage the platform.
 
 ## Live URL
-https://rentora-client-kappa.vercel.app
+Client: https://rentora-client-kappa.vercel.app
+Server: https://rentora-server-rust.vercel.app
 
 ## Key Features
 - Customer, Owner and Admin roles
