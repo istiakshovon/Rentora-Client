@@ -1,21 +1,23 @@
-# Next.js template
+# Rentora BD
 
-This is a Next.js template with shadcn/ui.
+## Purpose
+Rentora BD is an equipment rental marketplace for Bangladesh. Customers can rent equipment and pay online, owners can list and manage equipment, and admins can manage the platform.
 
-## Adding components
+## Live URL
+https://your-frontend-domain.vercel.app
 
-To add components to your app, run the following command:
+## Key Features
+- Customer, Owner and Admin roles
+- Email/password and Google login
+- Separate dashboard for each role
+- Equipment search, filter and sorting
+- Equipment details and favorites
+- Rental request with automatic price calculation
+- Stripe payment
+- Profile photo upload with ImgBB
+- Responsive design
 
-```bash
-npx shadcn@latest add button
-```
+## NPM Packages
+next, react, react-dom, better-auth, @better-auth/mongo-adapter, mongodb, stripe, @stripe/stripe-js, framer-motion, lucide-react, @base-ui/react, class-variance-authority, cn, shadcn, next-themes, tw-animate-css
 
-This will place the ui components in the `components` directory.
-
-## Using components
-
-To use the components in your app, import them as follows:
-
-```tsx
-import { Button } from "@/components/ui/button";
-```
+**Dev packages:** typescript, @types/node, @types/react, @types/react-dom, eslint, eslint-config-next, prettier, prettier-plugin-tailwindcss, tailwindcss, @tailwindcss/postcss
