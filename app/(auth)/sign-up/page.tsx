@@ -10,8 +10,14 @@ export default function SignUpPage() {
   const { signUp, showToast } = useRentora()
 
   async function handleSignUp(data: AuthFormData) {
-    // `signUp` sends name, email, password and the chosen role to better-auth.
-    const result = await signUp(data.name, data.email, data.password, data.role)
+    // `signUp` sends name, email, password, role and photo URL to better-auth.
+    const result = await signUp(
+      data.name,
+      data.email,
+      data.password,
+      data.role,
+      data.image
+    )
 
     showToast(result.message)
 

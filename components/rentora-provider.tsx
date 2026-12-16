@@ -12,6 +12,7 @@ import { authClient } from "@/lib/auth-client"
 import { PRODUCT_BY_ID } from "@/lib/data"
 import { readStorage, writeStorage } from "@/lib/storage"
 import type { AuthResult, CartItem, CartLine, Role, User } from "@/lib/types"
+import { normalizeRole } from "@/lib/users"
 
 type RentoraContextValue = {
   user: User | null
@@ -36,25 +37,34 @@ type RentoraContextValue = {
     email: string,
     password: string,
     role: Role,
+    image?: string,
   ) => Promise<AuthResult>
   signOut: () => Promise<void>
+  refreshUser: () => Promise<void>
 }
 
 const RentoraContext = createContext<RentoraContextValue | null>(null)
 
-/** Normalise the role stored by better-auth into the app's Role type. */
-function toRole(value: unknown): Role {
-  const role = typeof value === "string" ? value.toLowerCase() : ""
+type SessionUserLike = {
+  name: string
+  email: string
+  role?: unknown
+  image?: string | null
+}
 
-  if (role === "owner") {
-    return "Owner"
+/** Build the navbar/profile user from a Better Auth session user. */
+function toAppUser(sessionUser: SessionUserLike, savedUser?: User | null): User {
+  const savedMatches = savedUser?.email === sessionUser.email
+
+  return {
+    name: sessionUser.name,
+    email: sessionUser.email,
+    image:
+      sessionUser.image || (savedMatches ? savedUser?.image : undefined) || undefined,
+    role: normalizeRole(
+      sessionUser.role ?? (savedMatches ? savedUser?.role : undefined),
+    ),
   }
-
-  if (role === "admin") {
-    return "Admin"
-  }
-
-  return "Customer"
 }
 
 /** Turn better-auth error text into short, friendly messages. */
@@ -107,15 +117,7 @@ export function RentoraProvider({ children }: { children: ReactNode }) {
         }
 
         const savedUser = readStorage<User | null>("rentora:user", null)
-
-        setUser({
-          name: sessionUser.name,
-          email: sessionUser.email,
-          role: toRole(
-            sessionUser.role ??
-              (savedUser?.email === sessionUser.email ? savedUser.role : undefined),
-          ),
-        })
+        setUser(toAppUser(sessionUser, savedUser))
       })
       .catch(() => {
         // The auth API may be unavailable locally, so stay signed out.
@@ -233,15 +235,17 @@ export function RentoraProvider({ children }: { children: ReactNode }) {
 
     const sessionUser = data?.user
     const savedUser = readStorage<User | null>("rentora:user", null)
-    const savedRole =
-      savedUser && savedUser.email === (sessionUser?.email ?? email)
-        ? savedUser.role
-        : undefined
+    const nextEmail = sessionUser?.email ?? email
+    const savedMatches = savedUser?.email === nextEmail
 
     const nextUser: User = {
       name: sessionUser?.name ?? email.split("@")[0],
-      email: sessionUser?.email ?? email,
-      role: toRole(sessionUser?.role ?? savedRole),
+      email: nextEmail,
+      image:
+        sessionUser?.image || (savedMatches ? savedUser?.image : undefined) || undefined,
+      role: normalizeRole(
+        sessionUser?.role ?? (savedMatches ? savedUser?.role : undefined),
+      ),
     }
 
     setUser(nextUser)
@@ -258,12 +262,14 @@ export function RentoraProvider({ children }: { children: ReactNode }) {
     email: string,
     password: string,
     role: Role,
+    image = "",
   ): Promise<AuthResult> {
     const { data, error } = await authClient.signUp.email({
       name,
       email,
       password,
       role,
+      ...(image ? { image } : {}),
     })
 
     if (error) {
@@ -273,7 +279,8 @@ export function RentoraProvider({ children }: { children: ReactNode }) {
     const nextUser: User = {
       name: data?.user.name ?? name,
       email: data?.user.email ?? email,
-      role: toRole(data?.user.role ?? role),
+      image: data?.user.image || image || undefined,
+      role: normalizeRole(data?.user.role ?? role),
     }
     setUser(nextUser)
 
@@ -288,6 +295,23 @@ export function RentoraProvider({ children }: { children: ReactNode }) {
     await authClient.signOut()
     setUser(null)
     showToast("Signed out.")
+  }
+
+  async function refreshUser() {
+    try {
+      const { data } = await authClient.getSession()
+      const sessionUser = data?.user
+
+      if (!sessionUser) {
+        setUser(null)
+        return
+      }
+
+      const savedUser = readStorage<User | null>("rentora:user", null)
+      setUser(toAppUser(sessionUser, savedUser))
+    } catch {
+      // Keep the current user state if the session refresh fails.
+    }
   }
 
   return (
@@ -312,6 +336,7 @@ export function RentoraProvider({ children }: { children: ReactNode }) {
         signIn,
         signUp,
         signOut,
+        refreshUser,
       }}
     >
       {children}

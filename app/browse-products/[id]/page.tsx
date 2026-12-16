@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation"
 
 import { EquipmentDetails } from "./equipment-details"
-import { getProduct, getProductById } from "@/lib/api/product"
+import { getPublicProducts } from "@/lib/api/catalog"
+import { getProductById } from "@/lib/api/product"
 import { getCurrentSession } from "@/lib/session"
 import type {
   DetailsUser,
@@ -72,14 +73,15 @@ export default async function EquipmentDetailsPage({
   let related: Equipment[] = []
 
   try {
-    const data = await getProduct("status=Approved")
+    const data = await getPublicProducts({
+      status: "Approved",
+      sort: "recent",
+      limit: 4,
+    })
 
-    if (Array.isArray(data)) {
-      related = (data as EquipmentApiRecord[])
-        .filter((item) => item._id !== equipment._id && isApproved(item))
-        .slice(0, 3)
-        .map(normalizeProduct)
-    }
+    related = data
+      .filter((item) => item._id !== equipment._id)
+      .slice(0, 3)
   } catch (error) {
     // Related items are optional; the details page still works without them.
     console.error("Failed to load related equipment:", error)

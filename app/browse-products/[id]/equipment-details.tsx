@@ -36,12 +36,9 @@ import {
   RENTAL_UNIT_LABEL,
   todayISO,
 } from "@/lib/booking"
+import { getFavoriteIds, setFavoriteAction } from "@/lib/actions/favorites"
 import { createRentalApplication } from "@/lib/actions/rentals"
 import { saveBookingDraft } from "@/lib/booking-draft"
-import {
-  readFavorites,
-  toggleFavorite as toggleStoredFavorite,
-} from "@/lib/favorites"
 import { formatPrice } from "@/lib/format"
 import type {
   BookingDraft,
@@ -1335,13 +1332,30 @@ export function EquipmentDetails({
   const router = useRouter()
   const { showToast, signOut } = useRentora()
   const [favorites, setFavorites] = useState<string[]>([])
+  const [favoriteBusy, setFavoriteBusy] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
 
-  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    setFavorites(readFavorites())
-  }, [])
-  /* eslint-enable react-hooks/set-state-in-effect */
+    if (user.role !== "Customer") {
+      return
+    }
+
+    let active = true
+
+    getFavoriteIds()
+      .then((ids) => {
+        if (active) {
+          setFavorites(ids)
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to load favorites:", error)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [user.role])
 
   const rentalType: RentalType = equipment.rentalType ?? "Daily"
   const unit = RENTAL_UNIT_LABEL[rentalType]
@@ -1349,19 +1363,40 @@ export function EquipmentDetails({
   const owner = parseOwner(equipment.owner)
   const closeModal = useCallback(() => setModalOpen(false), [])
 
-  function handleToggleFavorite() {
+  async function handleToggleFavorite() {
     if (user.role !== "Customer") {
       showToast("Only customers can save favorites.")
       return
     }
 
-    const result = toggleStoredFavorite(equipment._id)
-    setFavorites(result.favorites)
-    showToast(
-      result.saved
-        ? `Saved ${equipment.name} to your favorites.`
-        : `Removed ${equipment.name} from your favorites.`
-    )
+    if (favoriteBusy) {
+      return
+    }
+
+    const nextFavorite = !favorite
+    setFavoriteBusy(true)
+
+    try {
+      await setFavoriteAction(equipment._id, nextFavorite)
+      setFavorites((current) =>
+        nextFavorite
+          ? Array.from(new Set([...current, equipment._id]))
+          : current.filter((id) => id !== equipment._id)
+      )
+      showToast(
+        nextFavorite
+          ? `Saved ${equipment.name} to your favorites.`
+          : `Removed ${equipment.name} from your favorites.`
+      )
+    } catch (error) {
+      showToast(
+        error instanceof Error
+          ? error.message
+          : "Could not update your favorites. Please try again."
+      )
+    } finally {
+      setFavoriteBusy(false)
+    }
   }
 
   async function handleSignOut() {

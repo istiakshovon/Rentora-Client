@@ -8,9 +8,9 @@ import { ChevronDown, Menu, Search, ShoppingCart, X } from "lucide-react"
 
 import { RentoraLogo } from "@/components/rentora-logo"
 import { useRentora } from "@/components/rentora-provider"
+import { UserAvatar } from "@/components/user-avatar"
 import { NAV_LINKS } from "@/lib/data"
 import { scrollToSection } from "@/lib/format"
-import { useSession } from "@/lib/auth-client"
 
 type NavbarProps = {
   search: string
@@ -26,7 +26,13 @@ export function Navbar({ search, onSearch }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
 
-  const { data: session } = useSession()
+  function submitSearch() {
+    setMenuOpen(false)
+    const query = search.trim()
+    router.push(
+      query ? `/browse-products?name=${encodeURIComponent(query)}` : "/browse-products"
+    )
+  }
 
   useEffect(() => {
     function handleScroll() {
@@ -63,11 +69,6 @@ export function Navbar({ search, onSearch }: NavbarProps) {
 
     // If already on homepage, scroll to section
     scrollToSection(id)
-  }
-
-  function goToSignIn() {
-    setMenuOpen(false)
-    router.push("/sign-in")
   }
 
   return (
@@ -108,6 +109,11 @@ export function Navbar({ search, onSearch }: NavbarProps) {
             <input
               value={search}
               onChange={(event) => onSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  submitSearch()
+                }
+              }}
               placeholder="Search for items..."
               aria-label="Search for items"
               className="w-full bg-transparent text-sm text-[#26372a] outline-none"
@@ -129,11 +135,12 @@ export function Navbar({ search, onSearch }: NavbarProps) {
           {/* User Actions */}
           {user ? (
             <div className="flex items-center gap-2">
-              <span
-                className="grid h-10 w-10 place-items-center rounded-full bg-brand-tint text-sm font-extrabold text-brand"
-                title={`${user.name} (${user.role})`}
-              >
-                {user.name[0].toUpperCase()}
+              <span title={`${user.name} (${user.role})`}>
+                <UserAvatar
+                  name={user.name}
+                  image={user.image}
+                  className="h-10 w-10 text-sm"
+                />
               </span>
 
               <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-bold text-brand">
@@ -155,12 +162,22 @@ export function Navbar({ search, onSearch }: NavbarProps) {
               </button>
             </div>
           ) : (
-            <button
-              onClick={goToSignIn}
-              className="rounded-full bg-brand px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-dark"
-            >
-              Sign In
-            </button>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/sign-in"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-full border border-brand px-5 py-2.5 text-sm font-bold text-brand transition hover:bg-brand-soft"
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/sign-up"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark"
+              >
+                Register
+              </Link>
+            </div>
           )}
         </div>
 
@@ -216,8 +233,13 @@ export function Navbar({ search, onSearch }: NavbarProps) {
                   setMenuOpen(false)
                   signOut()
                 }}
-                className="rounded-full border border-brand px-5 py-3 text-brand"
+                className="flex items-center justify-center gap-2 rounded-full border border-brand px-5 py-2.5 text-brand"
               >
+                <UserAvatar
+                  name={user.name}
+                  image={user.image}
+                  className="size-7 text-xs"
+                />
                 Sign out ({user.name} · {user.role})
               </button>
             </>

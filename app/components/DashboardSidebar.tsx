@@ -16,6 +16,7 @@ import {
 
 import { RentoraLogo } from "@/components/rentora-logo"
 import { useRentora } from "@/components/rentora-provider"
+import { UserAvatar } from "@/components/user-avatar"
 import {
   Sidebar,
   SidebarContent,
@@ -28,6 +29,7 @@ import {
 } from "@/components/ui/sidebar"
 import { useSession } from "@/lib/auth-client"
 import type { RoleKey } from "@/lib/types"
+import { toRoleKey } from "@/lib/users"
 
 type MenuItem = {
   id: string
@@ -69,7 +71,7 @@ export function DashboardSidebar() {
   const { data: session, isPending } = useSession()
   const { signOut } = useRentora()
 
-  const role = (session?.user?.role?.toLowerCase() ?? "customer") as RoleKey
+  const role = toRoleKey(session?.user?.role)
   const items = menuItemsByRole[role] ?? menuItemsByRole.customer
   const userName = session?.user?.name ?? "Guest"
   const userRoleLabel = role.charAt(0).toUpperCase() + role.slice(1)
@@ -116,9 +118,17 @@ export function DashboardSidebar() {
 
       <SidebarFooter className="p-3">
         <div className="flex items-center gap-3 rounded-2xl bg-brand-soft px-3 py-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-tint text-sm font-extrabold text-brand">
-            {isPending ? "…" : userName.charAt(0).toUpperCase()}
-          </span>
+          {isPending ? (
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-tint text-sm font-extrabold text-brand">
+              …
+            </span>
+          ) : (
+            <UserAvatar
+              name={userName}
+              image={session?.user?.image}
+              className="size-9 text-sm"
+            />
+          )}
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-bold">
               {isPending ? "Loading…" : userName}

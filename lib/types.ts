@@ -25,6 +25,7 @@ export type User = {
   name: string
   email: string
   role: Role
+  image?: string
 }
 
 export type AuthResult = {
@@ -67,6 +68,9 @@ export type Equipment = {
   description?: string
   rentalTerms?: string
   owner?: string
+  ownerid?: string
+  createdAt?: string
+  updatedAt?: string
 }
 
 /**
@@ -78,6 +82,24 @@ export type EquipmentApiRecord = Omit<Equipment, "price" | "quantity"> & {
   quantity: number | string
 }
 
+/** A user row shown in the admin user-management table. */
+export type AdminUser = {
+  _id: string
+  name: string
+  email: string
+  role: Role
+  createdAt?: string
+}
+
+export type RentalStatus =
+  | "pending"
+  | "confirmed"
+  | "completed"
+  | "cancelled"
+  | "rejected"
+
+export type RentalPaymentStatus = "paid" | "unpaid" | "refunded"
+
 /** A rental/booking returned by the rentals API. */
 export type Rental = {
   _id: string
@@ -86,19 +108,70 @@ export type Rental = {
   userEmail: string
   productId: string
   productName: string
+  owner?: string
   ownerid?: string | null
   rentalType: RentalType
   startDate: string
   endDate: string
   days: number
+  units?: number
   quantity: number
+  rate?: number
+  subtotal?: number
+  fee?: number
   total: number
   contactNumber: string
   deliveryAddress: string
   notes?: string
-  status: "pending" | "confirmed"
-  paymentStatus: "paid" | "unpaid"
+  status: RentalStatus
+  paymentStatus: RentalPaymentStatus
   createdAt: string
+  updatedAt?: string
+}
+
+/** A saved favorite returned by the favorites API. */
+export type Favorite = {
+  _id: string
+  userId: string
+  productId: string
+  createdAt?: string
+  product?: Equipment | null
+}
+
+/** Monthly booking point used by the admin analytics chart. */
+export type MonthlyBookingPoint = {
+  month: string
+  label: string
+  bookings: number
+  revenue: number
+}
+
+/** Monthly earning point used by the owner analytics chart. */
+export type MonthlyEarningPoint = {
+  month: string
+  label: string
+  bookings: number
+  earnings: number
+}
+
+export type AdminAnalytics = {
+  totalUsers: number
+  totalEquipment: number
+  totalBookings: number
+  pendingApprovals: number
+  completedRentals: number
+  totalRevenue: number
+  totalPayments: number
+  monthlyBookings: MonthlyBookingPoint[]
+}
+
+export type OwnerAnalytics = {
+  totalEquipment: number
+  pendingEquipment: number
+  totalBookings: number
+  completedRentals: number
+  totalEarnings: number
+  monthlyEarnings: MonthlyEarningPoint[]
 }
 
 /** The signed-in user passed from the server details page to the client UI. */

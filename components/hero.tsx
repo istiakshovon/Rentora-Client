@@ -2,6 +2,7 @@
 
 import Image from "next/image"
 import { Headphones, Search, ShieldCheck, Zap } from "lucide-react"
+import { motion } from "framer-motion"
 
 import { HERO_IMAGES, PRODUCT_BY_ID } from "@/lib/data"
 import { formatPrice, scrollToSection } from "@/lib/format"
@@ -9,9 +10,19 @@ import { formatPrice, scrollToSection } from "@/lib/format"
 type HeroProps = {
   search: string
   onSearch: (value: string) => void
+  onSearchSubmit?: () => void
 }
 
-export function Hero({ search, onSearch }: HeroProps) {
+export function Hero({ search, onSearch, onSearchSubmit }: HeroProps) {
+  function submitSearch() {
+    if (onSearchSubmit) {
+      onSearchSubmit()
+      return
+    }
+
+    scrollToSection("browse")
+  }
+
   return (
     <section
       id="home"
@@ -21,7 +32,12 @@ export function Hero({ search, onSearch }: HeroProps) {
       <div className="pointer-events-none absolute inset-0 -z-10 opacity-60 [background-image:radial-gradient(#b9d3a2_1px,transparent_1px)] [background-size:24px_24px] [mask-image:linear-gradient(to_right,transparent,black_65%)]" />
 
       <div className="mx-auto grid min-h-[430px] max-w-[1440px] items-center gap-5 px-5 py-12 md:grid-cols-2 md:px-10 md:py-14">
-        <div className="rise relative z-10 max-w-[600px]">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65, ease: "easeOut" }}
+          className="relative z-10 max-w-[600px]"
+        >
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#d8e6c8] bg-brand-tint px-4 py-2 text-xs font-bold tracking-wide text-brand">
             <span className="h-2 w-2 rounded-full bg-[#4b9b4d]" /> RENT · USE ·
             RETURN
@@ -59,12 +75,18 @@ export function Hero({ search, onSearch }: HeroProps) {
             <input
               value={search}
               onChange={(event) => onSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  submitSearch()
+                }
+              }}
               placeholder="Search for equipment..."
               aria-label="Search for equipment"
               className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none"
             />
             <button
-              onClick={() => scrollToSection("browse")}
+              type="button"
+              onClick={submitSearch}
               className="rounded-full bg-brand px-7 py-3 text-sm font-bold text-white transition hover:bg-brand-dark"
             >
               Search
@@ -85,11 +107,13 @@ export function Hero({ search, onSearch }: HeroProps) {
               24/7 Support
             </li>
           </ul>
-        </div>
+        </motion.div>
 
-        <div
-          className="rise relative mx-auto h-[320px] w-full max-w-[610px] md:h-[400px]"
-          style={{ animationDelay: ".15s" }}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.7, delay: 0.12, ease: "easeOut" }}
+          className="relative mx-auto h-[320px] w-full max-w-[610px] md:h-[400px]"
         >
           <div className="absolute inset-x-2 top-6 bottom-2 rounded-[48%] bg-gradient-to-br from-[#dce9c9] to-[#c3dcad]" />
           <div className="absolute top-0 -right-2 h-32 w-32 rounded-full bg-[#e8efd9]" />
@@ -112,7 +136,7 @@ export function Hero({ search, onSearch }: HeroProps) {
           </div>
 
           <div className="float-slow absolute right-[1%] bottom-[6%] z-20 h-[62%] w-[53%]">
-            <div className="relative h-full w-full rotate-3 overflow-hidden rounded-[36px] border-[7px] border-[#f5f5e9] bg-white shadow-[0_32px_60px_-16px_rgba(23,99,49,0.45)]">
+            <div className="relative h-full w-full rotate-3 overflow-hidden rounded-[36px] border-[7px] border-[#f5f5e9] bg-white shadow-[0_32px_60px_-16px_rgba(23,99,45,0.45)]">
               <Image
                 src={HERO_IMAGES.tent}
                 alt="Yellow camping tent available for rent"
@@ -142,7 +166,7 @@ export function Hero({ search, onSearch }: HeroProps) {
             <p className="text-xs font-bold text-brand">Your next adventure</p>
             <p className="text-[11px] text-[#788579]">Starts with a rental</p>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   )

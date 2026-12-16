@@ -1,24 +1,49 @@
 import { API_BASE_URL } from "@/lib/api/config"
-import type { EquipmentApiRecord, Rental } from "@/lib/types"
+import { normalizeEquipment } from "@/lib/equipment"
+import type { Equipment, EquipmentApiRecord, Rental } from "@/lib/types"
+import { authFetch } from "../core/server"
 
-export const getProduct = async (query = "") => {
+/** Accept a plain array, `{ data: [...] }` or `{ products: [...] }`. */
+function toProductArray(payload: unknown): Equipment[] {
+  if (Array.isArray(payload)) {
+    return (payload as EquipmentApiRecord[]).map(normalizeEquipment)
+  }
+
+  if (payload && typeof payload === "object") {
+    const record = payload as { data?: unknown; products?: unknown }
+
+    if (Array.isArray(record.data)) {
+      return (record.data as EquipmentApiRecord[]).map(normalizeEquipment)
+    }
+
+    if (Array.isArray(record.products)) {
+      return (record.products as EquipmentApiRecord[]).map(normalizeEquipment)
+    }
+  }
+
+  return []
+}
+
+export const getProduct = async (query = ""): Promise<Equipment[]> => {
   const url = query
     ? `${API_BASE_URL}/products?${query}`
     : `${API_BASE_URL}/products`
-  const res = await fetch(url, { cache: "no-store" })
+  const res = await authFetch(url)
 
   if (!res.ok) {
     throw new Error(`Failed to fetch products: ${res.status}`)
   }
 
-  return res.json()
+  const data: unknown = await res.json().catch(() => null)
+
+  return toProductArray(data)
 }
 
 export const getRentals = async (query = ""): Promise<Rental[]> => {
   const url = query
     ? `${API_BASE_URL}/rentals?${query}`
     : `${API_BASE_URL}/rentals`
-  const res = await fetch(url, { cache: "no-store" })
+  const res = await authFetch(url)
 
   if (!res.ok) {
     throw new Error(`Failed to fetch rentals: ${res.status}`)

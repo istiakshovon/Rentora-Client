@@ -2,6 +2,9 @@ import Link from "next/link"
 
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 
+// Dashboard pages read the session and live bookings, so never prerender them.
+export const dynamic = "force-dynamic"
+
 import { DashboardSidebar } from "../components/DashboardSidebar"
 
 const DashboardLayout = ({ children }: { children: React.ReactNode }) => {

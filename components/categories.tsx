@@ -1,53 +1,68 @@
 "use client"
 
+import Link from "next/link"
 import { ArrowRight } from "lucide-react"
+import { motion } from "framer-motion"
 
 import { CategoryArt } from "@/components/category-art"
 import { SectionHeading } from "@/components/section-heading"
 import { CATEGORIES } from "@/lib/data"
 
-type CategoriesProps = {
-  onSelect: (categoryId: string) => void
-}
-
-export function Categories({ onSelect }: CategoriesProps) {
+export function Categories() {
   return (
     <section
       id="categories"
       className="mx-auto max-w-[1440px] px-5 py-12 md:px-10"
     >
-      <div className="mb-6 flex items-end justify-between">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <SectionHeading
           title="Explore Popular Categories"
-          subtitle="Find the right equipment for every moment"
+          subtitle="Find the right equipment for every project, shoot and celebration"
         />
-        <button
-          onClick={() => onSelect("all")}
+        <Link
+          href="/browse-products"
           className="hidden items-center gap-2 text-sm font-bold text-brand sm:flex"
         >
           Browse all <ArrowRight size={17} />
-        </button>
+        </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9">
+      <motion.div
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, amount: 0.15 }}
+        variants={{
+          hidden: {},
+          visible: { transition: { staggerChildren: 0.06 } },
+        }}
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+      >
         {CATEGORIES.map((category) => (
-          <button
+          <motion.div
             key={category.id}
-            onClick={() => onSelect(category.id === "more" ? "all" : category.id)}
-            className="group flex min-h-[132px] flex-col items-center justify-center rounded-2xl border border-[#eeede4] bg-white px-2 py-4 text-center shadow-[0_3px_12px_rgba(36,55,31,0.035)] transition hover:-translate-y-1 hover:border-[#cbdcbe] hover:bg-[#f3f7ed] hover:shadow-md"
+            variants={{
+              hidden: { opacity: 0, y: 16 },
+              visible: { opacity: 1, y: 0 },
+            }}
+            transition={{ duration: 0.35, ease: "easeOut" }}
           >
-            <span className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-[#f0f4e9] transition group-hover:bg-[#dfead4]">
-              <CategoryArt id={category.id} />
-            </span>
-            <span className="text-xs leading-4 font-bold text-[#29362b]">
-              {category.name}
-            </span>
-            <span className="mt-1 text-[10px] text-[#9aa294]">
-              {category.count}
-            </span>
-          </button>
+            <Link
+              href={`/browse-products?category=${encodeURIComponent(category.name)}`}
+              className="flex h-full flex-col items-center rounded-[22px] border border-[#eeede5] bg-white px-4 py-5 text-center shadow-[0_4px_15px_rgba(40,55,35,0.045)] transition hover:-translate-y-1 hover:border-[#cfe0c5] hover:shadow-[0_16px_34px_rgba(23,99,49,0.12)]"
+            >
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-soft">
+                <CategoryArt id={category.id} />
+              </span>
+              <span className="mt-3 text-sm leading-5 font-extrabold text-[#263329]">
+                {category.name}
+              </span>
+              <span className="mt-1 text-[11px] leading-4 font-semibold text-ink-muted">
+                {category.count}
+              </span>
+            </Link>
+          </motion.div>
         ))}
-      </div>
+      </motion.div>
     </section>
   )
 }

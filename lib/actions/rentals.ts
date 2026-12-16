@@ -1,8 +1,12 @@
-import { API_BASE_URL } from "@/lib/api/config"
-import type { RentalType } from "@/lib/types"
+"use server"
 
-export type RentalStatus = "pending" | "approved" | "rejected" | "cancelled"
-export type RentalPaymentStatus = "unpaid" | "paid" | "refunded"
+import { API_BASE_URL } from "@/lib/api/config"
+import { authFetch, protectedMutation } from "@/lib/core/server"
+import type {
+  RentalPaymentStatus,
+  RentalStatus,
+  RentalType,
+} from "@/lib/types"
 
 export type RentalApplication = {
   _id: string
@@ -51,40 +55,66 @@ export type CreateRentalApplicationResult = {
   rental: RentalApplication
 }
 
-/** Submit a rental application. The server re-prices it from the product. */
+async function readJson<T>(response: Response): Promise<T> {
+  const data = (await response.json().catch(() => null)) as
+    | (T & { message?: string })
+    | null
+
+  if (!response.ok) {
+    throw new Error(
+      data?.message || `Request failed with status ${response.status}`
+    )
+  }
+
+  return data as T
+}
+
+/**
+ * Submit a rental application. The backend re-prices it from the product and
+ * takes the customer identity from the verified token, not from this body.
+ */
 export async function createRentalApplication(
   input: CreateRentalApplicationInput
 ): Promise<CreateRentalApplicationResult> {
-  const response = await fetch(`${API_BASE_URL}/rentals`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(input),
-  })
+  const response = await protectedMutation(
+    `${API_BASE_URL}/rentals`,
+    "POST",
+    input
+  )
+  const data = await readJson<
+    Partial<CreateRentalApplicationResult> & { message?: string }
+  >(response)
 
-  const data = (await response.json().catch(() => null)) as
-    (Partial<CreateRentalApplicationResult> & { message?: string }) | null
-
-  if (!response.ok || !data?.success) {
-    throw new Error(
-      data?.message || "Could not submit your rental application."
-    )
+  if (!data?.success) {
+    throw new Error(data?.message || "Could not submit your rental application.")
   }
 
   return data as CreateRentalApplicationResult
 }
 
-/** Load rental applications, optionally filtered by user, owner or product. */
-export async function getRentals(query = "") {
+/** Load rentals visible to the current user/owner/admin. */
+export async function getRentals(query = ""): Promise<RentalApplication[]> {
   const url = query
     ? `${API_BASE_URL}/rentals?${query}`
     : `${API_BASE_URL}/rentals`
-  const response = await fetch(url, { cache: "no-store" })
+  const response = await authFetch(url)
+  const data = await readJson<unknown>(response)
 
-  if (!response.ok) {
-    throw new Error(`Failed to fetch rentals: ${response.status}`)
+  return Array.isArray(data) ? (data as RentalApplication[]) : []
+}
+
+/** Admin management of a rental's booking and payment status. */
+export async function updateRental(
+  rentalId: string,
+  patch: {
+    status?: RentalStatus | string
+    paymentStatus?: RentalPaymentStatus | string
   }
-
-  return (await response.json()) as RentalApplication[]
+): Promise<{ success?: boolean; rental?: RentalApplication }> {
+  const response = await protectedMutation(
+    `${API_BASE_URL}/rentals/${encodeURIComponent(rentalId)}`,
+    "PATCH",
+    patch
+  )
+  return readJson<{ success?: boolean; rental?: RentalApplication }>(response)
 }

@@ -3,15 +3,42 @@ import { Clock3, Headphones, ShieldCheck, type LucideIcon } from "lucide-react"
 import type { Category, Product, Role } from "@/lib/types"
 
 export const CATEGORIES: Category[] = [
-  { id: "cameras", name: "Cameras & Drones", short: "Cameras", count: "120+ items" },
-  { id: "electronics", name: "Laptops & Electronics", short: "Electronics", count: "85+ items" },
-  { id: "tools", name: "Tools & Machinery", short: "Tools", count: "95+ items" },
-  { id: "camping", name: "Camping Gear", short: "Camping", count: "60+ items" },
-  { id: "sports", name: "Sports Equipment", short: "Sports", count: "75+ items" },
-  { id: "party", name: "Party & Event Gear", count: "50+ items" },
-  { id: "home", name: "Home Appliances", count: "90+ items" },
-  { id: "fashion", name: "Fashion & Accessories", count: "45+ items" },
-  { id: "more", name: "More Categories", count: "Explore all" },
+  {
+    id: "construction",
+    name: "Construction Equipment",
+    short: "Construction",
+    count: "Excavators, drills & more",
+  },
+  {
+    id: "photography",
+    name: "Photography Equipment",
+    short: "Photography",
+    count: "Cameras, lenses & lighting",
+  },
+  {
+    id: "vehicles",
+    name: "Vehicles & Transportation",
+    short: "Vehicles",
+    count: "Cars, bikes & transport",
+  },
+  {
+    id: "agriculture",
+    name: "Agriculture Equipment",
+    short: "Agriculture",
+    count: "Tractors, pumps & tools",
+  },
+  {
+    id: "electronics",
+    name: "Electronics",
+    short: "Electronics",
+    count: "Laptops, audio & gadgets",
+  },
+  {
+    id: "event",
+    name: "Event Equipment",
+    short: "Event Gear",
+    count: "Sound, stage & party gear",
+  },
 ]
 
 export const PRODUCTS: Product[] = [
@@ -108,7 +135,7 @@ export const FILTER_CATEGORIES = CATEGORIES.filter((category) => category.short)
 
 export const NAV_LINKS = [
   { label: "Home", id: "/" },
-  { label: "Browse", id: "browse-products" },
+  { label: "All Equipment", id: "browse-products" },
   { label: "Categories", id: "categories" },
   { label: "About", id: "why-us" },
   { label: "Contact", id: "footer" },

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 
 import { useSession } from "@/lib/auth-client"
+import { toRoleKey } from "@/lib/users"
 
 export default function DashboardPage() {
   const router = useRouter()
@@ -19,8 +20,7 @@ export default function DashboardPage() {
       return
     }
 
-    const role = session.user.role?.toLowerCase() ?? "customer"
-    router.replace(`/dashboard/${role}`)
+    router.replace(`/dashboard/${toRoleKey(session.user.role)}`)
   }, [isPending, router, session])
 
   return <p className="text-sm text-ink-muted">Loading your dashboard…</p>

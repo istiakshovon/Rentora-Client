@@ -1,17 +1,45 @@
-import { headers } from "next/headers";
-import { auth } from "../auth";
+"use server"
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000"
+import { API_BASE_URL } from "@/lib/api/config"
+import { authFetch, protectedMutation } from "@/lib/core/server"
+import type { AdminUser, Role } from "@/lib/types"
 
-export const getUsers = async () =>{
-    const users = await auth.api.listUsers({
-    query: { 
-        sortBy: "name", // The field to sort by.
-        sortDirection: "desc", // The direction to sort by.
-      
-    },
-    // This endpoint requires session cookies.
-    headers: await headers(),
-});
-return users;
+async function readJson<T>(response: Response): Promise<T> {
+  const data = (await response.json().catch(() => null)) as
+    | (T & { message?: string })
+    | null
+
+  if (!response.ok) {
+    throw new Error(
+      data?.message || `Request failed with status ${response.status}`
+    )
+  }
+
+  return data as T
+}
+
+export const getUsers = async (): Promise<AdminUser[]> => {
+  const res = await authFetch(`${API_BASE_URL}/users`)
+  const data = await readJson<unknown>(res)
+
+  return Array.isArray(data) ? (data as AdminUser[]) : []
+}
+
+export const updateUserRole = async (
+  userId: string,
+  role: Role
+): Promise<AdminUser> => {
+  const res = await protectedMutation(
+    `${API_BASE_URL}/users/${encodeURIComponent(userId)}/role`,
+    "PATCH",
+    { role }
+  )
+
+  const data = await readJson<{ user?: AdminUser }>(res)
+
+  if (!data?.user) {
+    throw new Error("The backend did not return the updated user.")
+  }
+
+  return data.user
 }

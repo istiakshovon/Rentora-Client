@@ -37,7 +37,7 @@ export function DeleteProductDailog({
       console.log('deleting', product._id, res)
 
 
-      if (res && (res.deletedCount > 0 || res.success || res.id)) {
+      if (res && ((res.deletedCount ?? 0) > 0 || res.success)) {
         setOpen(false)
         
         toast.add({

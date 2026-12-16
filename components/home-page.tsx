@@ -5,44 +5,35 @@ import { useState } from "react"
 
 import { CartDrawer } from "@/components/cart-drawer"
 import { Categories } from "@/components/categories"
-import { FeaturedRentals } from "@/components/featured-rentals"
+import { FeaturedEquipment } from "@/components/featured-equipment"
 import { Footer } from "@/components/footer"
 import { Hero } from "@/components/hero"
+import { HowItWorks } from "@/components/how-it-works"
 import { ListingCta } from "@/components/listing-cta"
 import { Navbar } from "@/components/navbar"
 import { useRentora } from "@/components/rentora-provider"
+import { Reviews } from "@/components/reviews"
 import { WhyRentora } from "@/components/why-rentora"
-import { CATEGORY_BY_ID, PRODUCTS } from "@/lib/data"
-import { scrollToSection } from "@/lib/format"
+import type { Equipment } from "@/lib/types"
 
-export function HomePage() {
+type HomePageProps = {
+  featuredEquipment: Equipment[]
+  loadError?: string
+}
+
+export function HomePage({
+  featuredEquipment,
+  loadError = "",
+}: HomePageProps) {
   const router = useRouter()
-  const { user, favorites, toggleFavorite, addToCart, showToast } = useRentora()
+  const { user, showToast } = useRentora()
   const [search, setSearch] = useState("")
-  const [category, setCategory] = useState("all")
 
-  const searchQuery = search.trim().toLowerCase()
-
-  // Show products that match both the selected category and the search text.
-  const visibleProducts = PRODUCTS.filter((product) => {
-    const matchesCategory =
-      category === "all" || product.category === category
-    const categoryName = CATEGORY_BY_ID[product.category].name
-    const matchesSearch = [product.name, product.location, categoryName].some(
-      (text) => text.toLowerCase().includes(searchQuery),
+  function submitSearch() {
+    const query = search.trim()
+    router.push(
+      query ? `/browse-products?name=${encodeURIComponent(query)}` : "/browse-products"
     )
-
-    return matchesCategory && matchesSearch
-  })
-
-  function selectCategory(categoryId: string) {
-    setCategory(categoryId)
-    scrollToSection("browse")
-  }
-
-  function resetFilters() {
-    setCategory("all")
-    setSearch("")
   }
 
   function startListing() {
@@ -51,29 +42,29 @@ export function HomePage() {
       return
     }
 
-    showToast(
-      user.role === "Customer"
-        ? "Create an Owner account to list your items."
-        : "The listing form is coming soon!",
-    )
+    if (user.role === "Customer") {
+      showToast("Create an Owner account to list your items.")
+      return
+    }
+
+    if (user.role === "Owner") {
+      router.push("/dashboard/owner/products/add")
+      return
+    }
+
+    router.push("/dashboard/admin")
   }
 
   return (
     <div className="min-h-screen bg-cream text-ink selection:bg-[#d9e9ce]">
       <main className="overflow-x-clip">
         <Navbar search={search} onSearch={setSearch} />
-        <Hero search={search} onSearch={setSearch} />
-        <Categories onSelect={selectCategory} />
-        <FeaturedRentals
-          products={visibleProducts}
-          category={category}
-          onCategory={setCategory}
-          favorites={favorites}
-          onToggleFavorite={toggleFavorite}
-          onAdd={addToCart}
-          onReset={resetFilters}
-        />
+        <Hero search={search} onSearch={setSearch} onSearchSubmit={submitSearch} />
+        <Categories />
+        <FeaturedEquipment equipment={featuredEquipment} loadError={loadError} />
         <WhyRentora />
+        <HowItWorks />
+        <Reviews />
         <ListingCta onStart={startListing} />
         <Footer
           onSubscribe={(email) => showToast(`Subscribed ${email} to updates!`)}

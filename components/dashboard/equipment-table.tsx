@@ -9,6 +9,7 @@ type EquipmentTableProps = {
   equipment: Equipment[]
   isLoading: boolean
   renderActions: (item: Equipment) => ReactNode
+  emptyMessage?: string
 }
 
 const HEADINGS = [
@@ -23,7 +24,10 @@ const HEADINGS = [
 function TableMessage({ children }: { children: ReactNode }) {
   return (
     <tr>
-      <td colSpan={HEADINGS.length} className="px-5 py-10 text-center text-sm text-ink-muted">
+      <td
+        colSpan={HEADINGS.length}
+        className="px-5 py-10 text-center text-sm text-ink-muted"
+      >
         {children}
       </td>
     </tr>
@@ -35,7 +39,12 @@ function initials(name: string) {
   return name.trim().charAt(0).toUpperCase() || "?"
 }
 
-export function EquipmentTable({ equipment, isLoading, renderActions }: EquipmentTableProps) {
+export function EquipmentTable({
+  equipment,
+  isLoading,
+  renderActions,
+  emptyMessage = "No equipment found.",
+}: EquipmentTableProps) {
   return (
     <div className="mt-4 overflow-x-auto">
       <table className="w-full min-w-[820px] border-separate border-spacing-0 text-left text-sm">
@@ -80,9 +89,16 @@ export function EquipmentTable({ equipment, isLoading, renderActions }: Equipmen
                     <b className="font-bold text-ink">{item.name}</b>
                   </span>
                 </td>
-                <td className="border-b border-line px-5 py-4 text-ink">{item.category}</td>
+                <td className="border-b border-line px-5 py-4 text-ink">
+                  {item.category}
+                </td>
                 <td className="border-b border-line px-5 py-4 font-bold text-ink">
-                  {formatPrice(item.price)}/day
+                  {formatPrice(item.price)}/{" "}
+                  {item.rentalType === "Weekly"
+                    ? "week"
+                    : item.rentalType === "Monthly"
+                      ? "month"
+                      : "day"}
                 </td>
                 <td className="border-b border-line px-5 py-4 font-bold text-ink">
                   {item.quantity}
@@ -91,12 +107,14 @@ export function EquipmentTable({ equipment, isLoading, renderActions }: Equipmen
                   <StatusBadge status={item.status} />
                 </td>
                 <td className="border-b border-line px-5 py-4">
-                  <span className="flex items-center gap-2">{renderActions(item)}</span>
+                  <span className="flex items-center gap-2">
+                    {renderActions(item)}
+                  </span>
                 </td>
               </tr>
             ))
           ) : (
-            <TableMessage>No equipment found.</TableMessage>
+            <TableMessage>{emptyMessage}</TableMessage>
           )}
         </tbody>
       </table>

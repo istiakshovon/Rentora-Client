@@ -1,7 +1,15 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useRouter } from "next/navigation"
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react"
 import { MapPin, Search, X, type LucideIcon } from "lucide-react"
 
 import { CartDrawer } from "@/components/cart-drawer"
@@ -15,7 +23,8 @@ import { Footer } from "@/components/footer"
 import { Navbar } from "@/components/navbar"
 import { useRentora } from "@/components/rentora-provider"
 import { SectionHeading } from "@/components/section-heading"
-import type { Equipment, RentalType } from "@/lib/types"
+import { EQUIPMENT_CATEGORIES, RENTAL_TYPES } from "@/lib/equipment"
+import type { Equipment } from "@/lib/types"
 
 const SORT_OPTIONS: [string, string][] = [
   ["recent", "Recently Added"],
@@ -23,22 +32,43 @@ const SORT_OPTIONS: [string, string][] = [
   ["high", "Price: High to Low"],
 ]
 
-/** API values can arrive as strings, so make the numbers safe to compare. */
-function normalizeEquipment(item: Equipment): Equipment {
-  return {
-    ...item,
-    price: Number(item.price) || 0,
-    quantity: Number(item.quantity) || 0,
-  }
-}
+function buildBrowseUrl(filters: EquipmentFilters) {
+  const params = new URLSearchParams()
 
-function toNumber(value: string, fallback: number) {
-  if (value.trim() === "") {
-    return fallback
+  if (filters.name.trim()) {
+    params.set("name", filters.name.trim())
   }
 
-  const parsed = Number(value)
-  return Number.isNaN(parsed) ? fallback : parsed
+  if (filters.location.trim()) {
+    params.set("location", filters.location.trim())
+  }
+
+  if (filters.category !== "all") {
+    params.set("category", filters.category)
+  }
+
+  if (filters.type !== "all") {
+    params.set("type", filters.type)
+  }
+
+  if (filters.min.trim()) {
+    params.set("minPrice", filters.min.trim())
+  }
+
+  if (filters.max.trim()) {
+    params.set("maxPrice", filters.max.trim())
+  }
+
+  if (filters.availability !== "all") {
+    params.set("availability", filters.availability)
+  }
+
+  if (filters.sort !== "recent") {
+    params.set("sort", filters.sort)
+  }
+
+  const query = params.toString()
+  return query ? `/browse-products?${query}` : "/browse-products"
 }
 
 type SearchBoxProps = {
@@ -98,106 +128,69 @@ function SearchBox({
 
 type BrowseProductsPageProps = {
   initialEquipment?: Equipment[]
-  initialName?: string
-  initialLocation?: string
+  initialFilters?: EquipmentFilters
   loadError?: string
 }
 
 export function BrowseProductsPage({
   initialEquipment = [],
-  initialName = "",
-  initialLocation = "",
+  initialFilters = DEFAULT_FILTERS,
   loadError = "",
 }: BrowseProductsPageProps) {
+  const router = useRouter()
   const { showToast } = useRentora()
-
-  // These are the real approved products loaded from MongoDB on the server.
-  const [equipment] = useState<Equipment[]>(() =>
-    initialEquipment.map(normalizeEquipment)
-  )
-
-  const [filters, setFilters] = useState<EquipmentFilters>({
-    ...DEFAULT_FILTERS,
-    name: initialName,
-    location: initialLocation,
-  })
+  const [filters, setFilters] = useState<EquipmentFilters>(initialFilters)
   const [showFilters, setShowFilters] = useState(false)
+  const [isPending, startTransition] = useTransition()
+  const isFirstRender = useRef(true)
 
-  // Keep the two search terms in the URL so a reload or shared link keeps them.
+  // Any filter change updates the URL; the server page then re-queries MongoDB.
   useEffect(() => {
-    const params = new URLSearchParams()
-
-    if (filters.name) {
-      params.set("name", filters.name)
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      return
     }
 
-    if (filters.location) {
-      params.set("location", filters.location)
+    const timer = window.setTimeout(() => {
+      startTransition(() => {
+        router.replace(buildBrowseUrl(filters), { scroll: false })
+      })
+    }, 300)
+
+    return () => window.clearTimeout(timer)
+  }, [filters, router, startTransition])
+
+  const categories = useMemo(() => {
+    const values = new Set<string>(EQUIPMENT_CATEGORIES)
+
+    initialEquipment.forEach((item) => {
+      if (item.category) {
+        values.add(item.category)
+      }
+    })
+
+    if (filters.category !== "all") {
+      values.add(filters.category)
     }
 
-    const query = params.toString()
-    window.history.replaceState(
-      null,
-      "",
-      query ? `${window.location.pathname}?${query}` : window.location.pathname
-    )
-  }, [filters.name, filters.location])
+    return Array.from(values).sort()
+  }, [initialEquipment, filters.category])
 
-  const categories = useMemo(
-    () =>
-      Array.from(
-        new Set(equipment.map((item) => item.category).filter(Boolean))
-      ).sort(),
-    [equipment]
-  )
+  const rentalTypes = useMemo(() => {
+    const values = new Set<string>(RENTAL_TYPES)
 
-  const rentalTypes = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          equipment
-            .map((item) => item.rentalType)
-            .filter((type): type is RentalType => Boolean(type))
-        )
-      ).sort(),
-    [equipment]
-  )
+    initialEquipment.forEach((item) => {
+      if (item.rentalType) {
+        values.add(item.rentalType)
+      }
+    })
 
-  const visibleEquipment = useMemo(() => {
-    const name = filters.name.trim().toLowerCase()
-    const location = filters.location.trim().toLowerCase()
-    const min = toNumber(filters.min, 0)
-    const max = toNumber(filters.max, Number.POSITIVE_INFINITY)
+    if (filters.type !== "all") {
+      values.add(filters.type)
+    }
 
-    return equipment
-      .filter((item) => {
-        const isAvailable = item.quantity > 0
-
-        return (
-          (!name || item.name.toLowerCase().includes(name)) &&
-          (!location ||
-            (item.location ?? "").toLowerCase().includes(location)) &&
-          (filters.category === "all" || item.category === filters.category) &&
-          (filters.type === "all" || item.rentalType === filters.type) &&
-          item.price >= min &&
-          item.price <= max &&
-          (filters.availability === "all" ||
-            (filters.availability === "available") === isAvailable)
-        )
-      })
-      .sort((a, b) => {
-        if (filters.sort === "low") {
-          return a.price - b.price
-        }
-
-        if (filters.sort === "high") {
-          return b.price - a.price
-        }
-
-        // MongoDB ObjectIds sort newest first.
-        return b._id.localeCompare(a._id)
-      })
-  }, [equipment, filters])
+    return Array.from(values).sort()
+  }, [initialEquipment, filters.type])
 
   function updateFilters(patch: Partial<EquipmentFilters>) {
     setFilters((current) => ({ ...current, ...patch }))
@@ -237,7 +230,7 @@ export function BrowseProductsPage({
               icon={Search}
               value={filters.name}
               onSearch={(name) => updateFilters({ name })}
-              placeholder="Search by equipment name"
+              placeholder="Search by equipment name or category"
               label="Search by equipment name"
             />
 
@@ -296,11 +289,13 @@ export function BrowseProductsPage({
               <p className="mb-4 text-sm text-ink-muted" role="status">
                 {loadError ? (
                   loadError
+                ) : isPending ? (
+                  "Updating results…"
                 ) : (
                   <>
                     Showing{" "}
-                    <b className="text-ink">{visibleEquipment.length}</b> of{" "}
-                    {equipment.length} approved items
+                    <b className="text-ink">{initialEquipment.length}</b>{" "}
+                    approved {initialEquipment.length === 1 ? "item" : "items"}
                   </>
                 )}
               </p>
@@ -309,9 +304,9 @@ export function BrowseProductsPage({
                 <div className="rounded-2xl border border-dashed border-[#e6c9c9] bg-white py-16 text-center text-sm text-[#a15c5c]">
                   {loadError}
                 </div>
-              ) : visibleEquipment.length > 0 ? (
+              ) : initialEquipment.length > 0 ? (
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {visibleEquipment.map((item) => (
+                  {initialEquipment.map((item) => (
                     <EquipmentCard key={item._id} equipment={item} />
                   ))}
                 </div>
